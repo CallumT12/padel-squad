@@ -578,7 +578,7 @@
   .wk-courts .court h4 input.court-label { width:72px; min-width:0; flex:0 1 72px; margin-left:0; }   /* court number first, league name after (left → right) */
   .plist .pentry { min-height:48px; justify-content:center; }
   @media (max-width:900px) { .wk-courts, .wk-courts[style*="--nc:4"] { grid-template-columns:1fr !important; }
-                             .cal-form.wk { grid-template-columns:1fr 1fr; } }
+                             .cal-form.wk { grid-template-columns:112px minmax(0,1fr); } }
 
   /* custom dropdown list – always opens below its field */
   .cs-pop { position:fixed; z-index:200; overflow:auto; padding:4px; background:var(--surface); border:1px solid var(--border);
@@ -814,6 +814,13 @@
   .pa-m { background:var(--section); border-radius:var(--radius-control); padding:12px; }
   .pa-m .pa-lab { font-size:.8rem; color:var(--muted); } .pa-m .pa-num { font-size:1.5rem; font-weight:700; margin-top:2px; }
   .pa-h { margin:0 0 4px; font-size:.95rem; }
+  #msSubmit:disabled { background:var(--section); color:var(--muted); border:1px solid var(--border); opacity:1; box-shadow:none; }
+  /* mobile: Add a Match form – date | start time, game type | courts share the same two columns (time box no longer stretches full width) */
+  @media (max-width:768px) {
+    .cal-form.cal-add { display:grid; grid-template-columns:minmax(0, 1fr) 112px; gap:10px; align-items:end; }
+    .cal-form.cal-add > label { width:auto; min-width:0; }
+    .cal-form.cal-add > label:nth-child(5), .cal-form.cal-add > button { grid-column:1 / -1; }
+  }
   /* Predicted vs Actual chart */
   .pa-chart { --pa-head:#14472f; --pa-dark:#14472f; --pa-mid:#8fd19e; --pa-text:#14472f; margin-top:18px; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface); }
   [data-theme=dark] .pa-chart { --pa-head:#17402d; --pa-dark:#43b377; --pa-mid:#2e7a52; --pa-text:#8fe0b0; }
@@ -1012,12 +1019,12 @@
       </div>
       <div class="card edit" style="margin:0 0 14px;padding:12px;border:1px solid var(--border)">
         <h4 style="margin:0 0 8px">Add a Match to <span id="avAddLabel"></span></h4>
-        <div class="row cal-form">
+        <div class="row cal-form cal-add">
           <label>Date<input type="date" id="calDate"></label>
           <label>Start time<input type="time" id="calTime" value="17:30"></label>
           <label>Game type<select id="calType"><option>Competitive</option><option>Swingers</option><option>Americano</option></select></label>
           <label>Courts<select id="calCourts"><option value="1">1 court</option><option value="2">2 courts</option><option value="3" selected>3 courts</option><option value="4">4 courts</option></select></label>
-          <label>Venue (optional)<input id="calNote" placeholder="e.g. Padel Club Court A"></label>
+          <label>Venue (optional)<input id="calNote" placeholder="e.g. Padel Club Court A" value="Padel 123"></label>
           <button type="button" id="calAdd">Add match</button>
         </div>
         <div class="msg" id="calMsg"></div>
@@ -1133,25 +1140,25 @@
     <datalist id="players"></datalist>
     <div class="card edit" style="margin-top:16px">
       <h3>New Match Session (Manual)</h3>
-      <div class="legend" style="margin:0 0 10px">Add courts, pick 4 players per court and enter each game's result.</div>
-      <div class="row cal-form">
+      <div class="legend" id="msHint" style="margin:0 0 10px"></div>
+      <div class="row cal-form" style="justify-content:center;align-items:center">
         <input type="date" id="msDate" aria-label="Session date" style="height:38px">
         <button type="button" class="sec" id="msAddCourt" style="height:38px">+ Add court</button>
-        <span class="legend" id="msInfo" style="margin:0"></span>
+        <select id="msType" aria-label="Match type" style="height:38px;min-width:150px"><option value="comp">Competitive</option><option value="sw">Swingers</option><option value="am">Americano</option></select>
       </div>
       <div class="courts" id="msCourts" style="margin-top:12px"></div>
-      <div class="row" style="margin-top:12px">
+      <div class="row" style="margin-top:12px;justify-content:center">
         <button type="button" id="msSubmit">Submit session to leaderboard</button>
         <button type="button" class="sec" id="msClear">Clear</button>
       </div>
-      <div class="msg" id="msMsg"></div>
+      <div class="msg" id="msMsg" style="text-align:center"></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h3>Filter</h3>
       <div class="row cal-form">
         <label>Player<input id="hFilter" list="players" placeholder="All players" style="height:38px;min-width:240px"></label>
         <label>Month<select id="hMonth" style="height:38px;min-width:200px"><option value="">All months</option></select></label>
-        <label>Game type<select id="hType" style="height:38px;min-width:170px"><option value="">All game types</option><option value="comp">Competitive</option><option value="am">Americano</option></select></label>
+        <label>Game type<select id="hType" style="height:38px;min-width:170px"><option value="">All game types</option><option value="comp">Competitive</option><option value="am">Americano</option><option value="sw">Swingers</option></select></label>
         <button type="button" class="sec" id="hReset" style="height:38px">Clear filters</button>
       </div>
       <div class="legend" id="hCount"></div>
@@ -1235,6 +1242,7 @@ document.getElementById('themeBtn').onclick = () =>
 // one game-type badge used everywhere (same colours / emoji as the Matches cards)
 const typeBadge = (t = 'Competitive') => { t = t || 'Competitive';
   return `<span class="pill gt ${t === 'Swingers' ? 'sw' : t === 'Americano' ? 'am' : 'cp'}">${t === 'Swingers' ? '💃 Swingers' : t === 'Americano' ? '🔄 Americano' : '🏆 Competitive'}</span>`; };
+const DEFAULT_VENUE = 'Padel 123';
 const COURT_NAMES = ['🐐 GOAT', '🐪 Camels', '🐌 Snails', '⭐ Starfish'];
 // "Court N" first; the league name (GOAT, Camels, …) is added for Competitive play only
 const courtName = (n, competitive = true) => `Court ${n}` + (competitive && COURT_NAMES[n-1] ? ` · ${COURT_NAMES[n-1]}` : '');
@@ -2121,27 +2129,44 @@ function amHistoryCard(w, f, rankOf, addShown) {
     </details>` : ''}
   </div>`;
 }
+// Swingers session shown in Match History – social games, no results, never counted on the leaderboard
+function swHistoryCard(w, f, addShown) {
+  const ps = (w.players || []).filter(Boolean);
+  if (!ps.length || (f && !ps.some(n => n.toLowerCase().includes(f)))) return '';
+  addShown(ps.length);
+  const courts = Array.from({ length:Math.ceil((w.players || []).length / 4) }, (_, i) => w.players.slice(i * 4, i * 4 + 4).filter(Boolean)).filter(c => c.length);
+  return `<div class="hb hb-sw">
+    <div class="hb-head">
+      <div><b>${fmtDate(w.date)}${w.time ? ' · ' + esc(w.time) : ''}</b> ${typeBadge('Swingers')} <span class="legend">${w.note ? '· ' + esc(w.note) + ' ' : ''}· ${ps.length} players · not counted on the leaderboard</span></div>
+    </div>
+    <div class="courts wk-courts" style="--nc:${Math.min(3, courts.length)}">${courts.map((c, i) => `<div class="court"><h4>${esc(courtLabel(w, i))}</h4>
+      <div class="nm">${c.map(esc).join('<br>')}</div></div>`).join('')}</div>
+  </div>`;
+}
 const histOpen = new Set();                                 // Results panels kept open across re-renders
 function renderHistory() {
   const f = ($('hFilter').value || '').trim().toLowerCase();
   const mKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const playedTs = b => { const w = calendar.find(x => x.batch === b.id); return w ? new Date(w.date + 'T' + (w.time || '12:00')).getTime() : b.ts; };
   const amWeeks = calendar.filter(w => w.type === 'Americano' && w.amHist);
+  const swWeeks = calendar.filter(w => w.type === 'Swingers' && w.swHist);
   const amTs = w => new Date(w.date + 'T' + (w.time || '12:00')).getTime();
-  const months = [...new Set([...batches.map(b => mKey(playedTs(b))), ...amWeeks.map(w => mKey(amTs(w)))])].sort().reverse();
+  const months = [...new Set([...batches.map(b => mKey(playedTs(b))), ...amWeeks.map(w => mKey(amTs(w))), ...swWeeks.map(w => mKey(amTs(w)))])].sort().reverse();
   const ty = $('hType').value;
   let mo = $('hMonth').value; if (mo && !months.includes(mo)) mo = '';
   $('hMonth').innerHTML = '<option value="">All months</option>' + months.map(m =>
     `<option value="${m}" ${m === mo ? 'selected' : ''}>${new Date(m + '-01T00:00').toLocaleDateString(undefined, { month:'long', year:'numeric' })}</option>`).join('');
   // newest → oldest by the date the session was PLAYED (Matches weeks use their calendar date, not the submit time)
   const entries = [
-    ...(ty === 'am' ? [] : batches.map(b => ({ kind:'comp', b, ts:playedTs(b), sub:b.ts }))),
-    ...(ty === 'comp' ? [] : amWeeks.map(w => ({ kind:'am', w, ts:amTs(w), sub:0 }))),
+    ...(ty && ty !== 'comp' ? [] : batches.map(b => ({ kind:'comp', b, ts:playedTs(b), sub:b.ts }))),
+    ...(ty && ty !== 'am' ? [] : amWeeks.map(w => ({ kind:'am', w, ts:amTs(w), sub:0 }))),
+    ...(ty && ty !== 'sw' ? [] : swWeeks.map(w => ({ kind:'sw', w, ts:amTs(w), sub:0 }))),
   ].filter(e => !mo || mKey(e.ts) === mo).sort((x, y) => y.ts - x.ts || y.sub - x.sub);
   let shown = 0;
   const rankOfH = {}; aggregate().forEach(p => rankOfH[p.name] = p);
   $('history').innerHTML = entries.map(e => {
     if (e.kind === 'am') return amHistoryCard(e.w, f, rankOfH, n => { shown += n; });
+    if (e.kind === 'sw') return swHistoryCard(e.w, f, n => { shown += n; });
     const b = e.b;
     let recs = results.filter(r => r.batch===b.id)
       .sort((x, y) => (y.w*PTS.W + y.d*PTS.D) - (x.w*PTS.W + x.d*PTS.D) || y.w - x.w || x.l - y.l || x.name.localeCompare(y.name));   // most points first
@@ -2260,7 +2285,9 @@ function sessionOptions() {
     .map(({ b, n }) => ({ v:'c:' + b.id, ts:playedTs(b), label:`${dateOf(b)} · ${(b.games || []).length ? 'Competitive' : 'Manual entry'} · ${n} player records` }));
   const am = calendar.filter(w => w.type === 'Americano' && w.amHist)
     .map(w => ({ v:'a:' + w.id, ts:new Date(w.date + 'T' + (w.time || '12:00')).getTime(), label:`${fmtDate(w.date)} · Americano` }));
-  return [...comp, ...am].sort((x, y) => y.ts - x.ts);
+  const sw = calendar.filter(w => w.type === 'Swingers' && w.swHist)
+    .map(w => ({ v:'s:' + w.id, ts:new Date(w.date + 'T' + (w.time || '12:00')).getTime(), label:`${fmtDate(w.date)} · Swingers` }));
+  return [...comp, ...am, ...sw].sort((x, y) => y.ts - x.ts);
 }
 function renderSessionRemove() {
   const sel = $('rsSel'); if (!sel) return;
@@ -2272,7 +2299,13 @@ $('rsBtn').onclick = async () => {
   const v = $('rsSel').value, m = $('rsMsg'); m.className = 'msg';
   if (!v) { m.className = 'msg err'; m.textContent = 'Select a session first.'; return; }
   const kind = v.slice(0, 1), id = v.slice(2), label = $('rsSel').selectedOptions[0].textContent;
-  if (kind === 'a') {
+  if (kind === 's') {
+    const w = calendar.find(x => x.id === id); if (!w) return;
+    if (!confirm(`Remove this Swingers session from Match History?\n\n${label}${w.manual ? '\n\nIt was added manually, so it is removed from the Calendar too.' : ''}`)) return;
+    if (!(await checkPin())) return;
+    if (w.manual) calendar = calendar.filter(x => x !== w); else delete w.swHist;
+    saveCal();
+  } else if (kind === 'a') {
     const w = calendar.find(x => x.id === id); if (!w) return;
     if (!confirm(`Remove this Americano from Match History?\n\n${label}\n\nIts scores stay on the Americano tab and it can be submitted again.`)) return;
     if (!(await checkPin())) return;
@@ -2340,10 +2373,16 @@ $('npFilter').oninput = renderPlayersCfg;
 
 
 // ---------- manual match session (History tab) – courts of 4, 3 games each, no predictions ----------
-let ms = { courts:[] };                                     // courts: [{ ps:['','','',''], res:['','',''] }]
+let ms = { courts:[], type:'comp' };                                     // courts: [{ ps:['','','',''], res:['','',''] }]
 function renderManualSession() {
   if (!$('msCourts')) return;
   if (!$('msDate').value) $('msDate').value = today();
+  const T = ms.type || 'comp';
+  $('msType').value = T;
+  $('msHint').textContent = T === 'sw' ? 'Add courts and pick 4 players per court. Swingers games are social, so no results are recorded and nothing counts toward the leaderboard.'
+    : T === 'am' ? 'Add 3 or 4 courts and pick 4 players on each (12 or 16 players). This sets up the Americano – enter its scores on the Americano tab.'
+    : "Add courts, pick 4 players per court and enter each game's result.";
+  $('msSubmit').textContent = T === 'sw' ? 'Submit Swingers session to Match History' : T === 'am' ? 'Create Americano' : 'Submit session to leaderboard';
   const players = aggregate(), rankOf = {}; players.forEach(p => rankOf[p.name] = p);
   const names = players.map(p => p.name).sort((a, b) => a.localeCompare(b));
   const used = ms.courts.flatMap(c => c.ps).filter(Boolean);
@@ -2353,7 +2392,7 @@ function renderManualSession() {
   // 1) courts with a player dropdown per place (same card layout as Matches)
   const courtsH = ms.courts.map((c, ci) => `
     <div class="court">
-      <h4>${courtName(ci + 1)}
+      <h4>${courtName(ci + 1, T === 'comp')}
         <button type="button" class="del" data-msrm="${ci}" style="margin-left:auto;height:28px;min-height:28px;padding:0 10px;display:inline-block!important">Remove</button></h4>
       <div class="plist picks">${c.ps.map((n, pi) => `<div class="pentry"><div class="prow">${badge(n)}
         <select data-msc="${ci}" data-msp="${pi}" style="flex:1;min-width:0">
@@ -2380,11 +2419,14 @@ function renderManualSession() {
   $('msCourts').innerHTML = ms.courts.length ? `
     <h5>Players &amp; Courts</h5>
     <div class="courts wk-courts" style="--nc:${nc}">${courtsH}</div>
-    <details class="res-acc" open><summary><b>Results</b>
+    ${T !== 'comp' ? '' : `<details class="res-acc" open><summary><b>Results</b>
       <span class="pill${entered === total ? ' full' : ''}">${entered}/${total} games entered</span></summary>
       <div class="courts wk-courts" style="margin-top:10px;--nc:${nc}">${resultsH}</div>
-    </details>` : '';
-  $('msInfo').textContent = ms.courts.length ? `${ms.courts.length} court${ms.courts.length > 1 ? 's' : ''} · ${used.length}/${ms.courts.length * PER_COURT} players` : '';
+    </details>`}` : '';
+  // submit stays greyed out until every court has all 4 players (Americano also needs 3 or 4 courts)
+  const ready = ms.courts.length > 0 && ms.courts.every(c => c.ps.every(Boolean)) && (T !== 'am' || [3, 4].includes(ms.courts.length));
+  $('msSubmit').disabled = !ready;
+  $('msSubmit').title = ready ? '' : T === 'am' ? 'Add 3 or 4 courts and pick all 12 or 16 players first' : 'Add a court and pick all 4 players on every court first';
   $('msCourts').querySelectorAll('select[data-msp]').forEach(el => el.onchange = () => { ms.courts[+el.dataset.msc].ps[+el.dataset.msp] = el.value; renderManualSession(); });
   $('msCourts').querySelectorAll('select[data-msg]').forEach(el => el.onchange = () => {
     const sd = el.dataset.side, other = sd === 'A' ? 'B' : 'A';
@@ -2393,8 +2435,9 @@ function renderManualSession() {
   });
   $('msCourts').querySelectorAll('[data-msrm]').forEach(el => el.onclick = () => { ms.courts.splice(+el.dataset.msrm, 1); renderManualSession(); });
 }
+$('msType').onchange = () => { ms.type = $('msType').value; $('msMsg').textContent = ''; renderManualSession(); };
 $('msAddCourt').onclick = () => { ms.courts.push({ ps:['', '', '', ''], res:['', '', ''] }); $('msMsg').textContent = ''; renderManualSession(); };
-$('msClear').onclick = () => { if (ms.courts.length && !confirm('Clear this session?')) return; ms = { courts:[] }; $('msMsg').textContent = ''; renderManualSession(); };
+$('msClear').onclick = () => { if (ms.courts.length && !confirm('Clear this session?')) return; ms = { courts:[], type:ms.type }; $('msMsg').textContent = ''; renderManualSession(); };
 $('msSubmit').onclick = () => {
   const m = $('msMsg'); m.className = 'msg';
   const fail = t => { m.classList.add('err'); m.textContent = t; };
@@ -2402,8 +2445,22 @@ $('msSubmit').onclick = () => {
   if (ms.courts.some(c => c.ps.some(n => !n))) return fail('Pick 4 players on every court.');
   const all = ms.courts.flatMap(c => c.ps);
   if (new Set(all).size !== all.length) return fail('A player can only be on one court.');
-  if (ms.courts.some(c => c.res.some(r => !r))) return fail('Enter a result for every game.');
+  const T = ms.type || 'comp';
+  if (T === 'comp' && ms.courts.some(c => c.res.some(r => !r))) return fail('Enter a result for every game.');
   const date = $('msDate').value; if (!date) return fail('Pick a date.');
+  if (T !== 'comp') {                                          // Swingers / Americano are kept on the calendar, not on the leaderboard
+    if (T === 'am' && ![3, 4].includes(ms.courts.length)) return fail('Americano needs 3 or 4 courts (12 or 16 players).');
+    const label = T === 'am' ? 'Americano' : 'Swingers';
+    if (!confirm(`${T === 'am' ? 'Create' : 'Add'} this ${label} (${fmtDate(date)}, ${ms.courts.length} courts, ${all.length} players)${T === 'am' ? '?\nYou then enter its scores on the Americano tab.' : ' to Match History?\nNothing is added to the leaderboard.'}`)) return;
+    const last = [...calendar].sort((a, b) => b.date.localeCompare(a.date))[0] || {}, nC = String(ms.courts.length);
+    const w = { id:uid(), date, time:last.time || '17:30', type:label, courts:nC, maxCourts:nC, note:last.note || DEFAULT_VENUE, players:[...all], reserves:Array(MIN_RES).fill(''), manual:true };
+    if (T === 'am') w.amSeed = 1 + Math.floor(Math.random() * 2e9); else w.swHist = Date.now();
+    calendar.push(w); saveCal();
+    ms = { courts:[], type:ms.type };
+    if (T === 'am') { evSel = w.id; render(); document.querySelector('.tab[data-tab=event]').click(); return; }
+    render(); m.classList.add('ok'); m.textContent = `Swingers session added: ${all.length} players.`;
+    return;
+  }
   if (!confirm(`Add this session (${fmtDate(date)}, ${ms.courts.length} court${ms.courts.length > 1 ? 's' : ''}, ${all.length} players) to the leaderboard?`)) return;
   const tally = {}, games = [];
   all.forEach(n => tally[n] = { w:0, d:0, l:0 });
@@ -2419,7 +2476,7 @@ $('msSubmit').onclick = () => {
   batches.push(bt);
   Object.entries(tally).forEach(([name, t]) => results.push({ id:uid(), batch:bt.id, name, ...t }));
   roster = roster.filter(n => !tally[n]);
-  ms = { courts:[] };
+  ms = { courts:[], type:ms.type };
   save(); render();
   m.classList.add('ok'); m.textContent = `Session added: ${all.length} players, ${games.length} games.`;
 };
@@ -2781,7 +2838,7 @@ $('calAdd').onclick = () => {
   $('avMonth').value = date.slice(0, 7); render();             // show the month it was added to
   // next suggested date = +7 days
   const d = new Date(date + 'T00:00'); d.setDate(d.getDate() + 7);
-  $('calDate').value = ymd(d); $('calNote').value = '';
+  $('calDate').value = ymd(d); $('calNote').value = DEFAULT_VENUE;
   msg.classList.add('ok'); msg.textContent = `Added match on ${fmtDate(date)} – players can now tick their availability.`;
 };
 $('calPast').onchange = () => renderCalendar();
@@ -3244,7 +3301,7 @@ function autoSessionDate(yy, mm, from, to) {
 function createAutoSession(date) {
   const last = [...calendar].sort((a, b) => b.date.localeCompare(a.date))[0] || {};
   const courts = String(last.maxCourts || last.courts || 3);
-  const w = { id:uid(), date, time:last.time || '17:30', type:'Competitive', courts, maxCourts:courts, note:last.note || '',
+  const w = { id:uid(), date, time:last.time || '17:30', type:'Competitive', courts, maxCourts:courts, note:last.note || DEFAULT_VENUE,
               players:Array(+courts * 4).fill(''), reserves:Array(MIN_RES).fill(''), auto:true };
   calendar.push(w);
   return w;
@@ -3270,6 +3327,8 @@ $('avAddMonth').onclick = () => {
 };
 
 function renderCalendar() {
+  // the venue is "Padel 123" – tidy any week that still says "Brentwood Padel 123"
+  { let fixed = false; calendar.forEach(w => { if (/^\s*Brentwood\s+Padel\s+123\s*$/i.test(w.note || '')) { w.note = DEFAULT_VENUE; fixed = true; } }); if (fixed) saveCal(); }
   if (calendar.map(normalizeWeek).some(Boolean)) saveCal();   // apply reserve rules
   const players = aggregate();                       // ranked order for the dropdown
   const showPast = $('calPast').checked, t = today();
