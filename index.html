@@ -816,6 +816,9 @@
   .pa-m { background:var(--section); border-radius:var(--radius-control); padding:12px; }
   .pa-m .pa-lab { font-size:.8rem; color:var(--muted); } .pa-m .pa-num { font-size:1.5rem; font-weight:700; margin-top:2px; }
   .pa-h { margin:0 0 4px; font-size:.95rem; }
+  .rating .rn { display:inline-block; font-variant-numeric:tabular-nums; }
+  .rd { display:inline-block; min-width:7.4ch; text-align:left; white-space:nowrap; font-size:.85em; font-weight:600; font-variant-numeric:tabular-nums; }   /* same width every row, so the change always starts in the same place */
+  .rd-up { color:var(--win); } .rd-dn { color:var(--loss); } .rd-0 { color:var(--muted); }
   .pf-class { font-size:.72rem; font-weight:700; line-height:1; padding:5px 10px; border-radius:999px; background:var(--selected); color:var(--primary); white-space:nowrap; letter-spacing:.01em; }
   #msSubmit:disabled { background:var(--section); color:var(--muted); border:1px solid var(--border); opacity:1; box-shadow:none; }
   /* mobile: Add a Match form – date | start time, game type | courts share the same two columns (time box no longer stretches full width) */
@@ -1353,7 +1356,8 @@ function aggregate(recs = results) {
   });
   // ranked by Player Rating (from the Competitive games in these records); ties → Win %, points, wins, fewer games, name
   const ratings = ratingBuild(ratingMatches(batches, recs));
-  list.forEach(p => p.rating = ratingOf(ratings, p.name));
+  const prevRatings = ratingBuild(ratingMatches(batches, recs, true));            // before the newest submission in these records
+  list.forEach(p => { p.rating = ratingOf(ratings, p.name); p.prevRating = ratingOf(prevRatings, p.name); });
   list.sort((a,b) => b.rating-a.rating || b.pct-a.pct || b.points-a.points || b.wins-a.wins || a.games-b.games || a.name.localeCompare(b.name));
   // players need MIN_GAMES to enter the main leaderboard; others sit in the qualifier zone
   // qualifier zone = players who have STARTED playing (1+ games) but have fewer than MIN_GAMES;
@@ -1433,7 +1437,7 @@ function render() {
       <td class="l">${p.losses}</td>
       <td class="pts">${p.points}</td>
       <td><span class="bar"><i style="width:${p.pct}%"></i></span>${p.pct.toFixed(2)}%</td>
-      <td class="rating">${p.rating.toFixed(2)}</td>
+      ${ratingCell(p)}
       <td class="form">${formHtml(p)}</td>
     </tr>`;
   lbRowBuilder = { row, rc };
@@ -1490,11 +1494,15 @@ function ratingApply(ratings, a, b, res, K = RATING.K) {
 // Only batch games count (Calendar Competitive weeks / game schedule); Swingers produce no games,
 // Americano scores live on the calendar, and manual/imported totals have no games – so all are excluded.
 // A game is skipped if any of its four players' records for that session has been removed.
-function ratingMatches(batchList, recs) {
+function ratingMatches(batchList, recs, dropLatest = false) {
   const has = new Set(recs.map(r => r.batch + '\u0000' + r.name));
+  const sorted = [...batchList].map((b, i) => ({ b, i })).sort((x, y) => (x.b.ts - y.b.ts) || (x.i - y.i));
+  const present = new Set(recs.map(r => r.batch));
+  const latestId = dropLatest ? (sorted.filter(x => present.has(x.b.id)).pop() || { b:{} }).b.id : null;   // newest submission in these records
   const out = [];
-  [...batchList].map((b, i) => ({ b, i })).sort((x, y) => (x.b.ts - y.b.ts) || (x.i - y.i)).forEach(({ b }) =>
+  sorted.forEach(({ b }) =>
     (b.games || []).forEach(g => {
+      if (b.id === latestId) return;
       if (!['A', 'B', 'D'].includes(g.res) || g.a?.length !== 2 || g.b?.length !== 2) return;
       if (![...g.a, ...g.b].every(n => has.has(b.id + '\u0000' + n))) return;
       out.push({ a:g.a, b:g.b, res:g.res });
@@ -1506,6 +1514,12 @@ function ratingBuild(matches, K = RATING.K) {
   return ratings;
 }
 const ratingOf = (ratings, n) => ratings[n] ?? RATING.START;
+// Leaderboard cell: rating + change since the previous leaderboard (newest submission): green (+0.13), red (-0.08), grey (-)
+function ratingCell(p) {
+  const c = Math.round(p.rating * 100) - Math.round((p.prevRating ?? p.rating) * 100);
+  const txt = c > 0 ? '+' + (c / 100).toFixed(2) : c < 0 ? '-' + (-c / 100).toFixed(2) : '-';
+  return `<td class="rating"><span class="rn">${p.rating.toFixed(2)}</span> <span class="rd ${c > 0 ? 'rd-up' : c < 0 ? 'rd-dn' : 'rd-0'}" title="Change since the previous leaderboard">(${txt})</span></td>`;
+}
 // ==== END PLAYER RATING MODEL ====
 // remove duplicate fixtures (same two teams, any order)
 function eloUniqueFixtures(fixtures) {
@@ -1870,7 +1884,7 @@ function lbShow(i, animate = true, dur, ease) {
       <td>${p.games}</td><td class="w">${p.wins}</td><td class="d">${p.draws}</td><td class="l">${p.losses}</td>
       <td class="pts">${p.points}</td>
       <td><span class="bar"><i style="width:${p.pct}%"></i></span>${p.pct.toFixed(2)}%</td>
-      <td class="rating">${p.rating.toFixed(2)}</td>
+      ${ratingCell(p)}
       <td class="form">${formHtml(p)}</td></tr>`;
   const top = agg.filter(p => !p.qual);
   const put = (tb, list, empty) => { const html = list.map(row).join('') || `<tr><td colspan="10">${empty}</td></tr>`; animate ? lbAnimate(tb, html, dur, ease) : (tb.innerHTML = html); };
